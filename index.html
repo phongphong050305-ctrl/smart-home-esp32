@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Nhà thông minh ESP32 - EMQX Cloud</title>
+<script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
+<style>
+:root{
+  --bg:#eef2f7;--card:#ffffff;--card2:#f8fafc;--tx:#0f172a;--mu:#64748b;--bd:#dce3ec;
+  --ok:#16a34a;--okbg:rgba(22,163,74,.12);--warn:#dc2626;--warnbg:rgba(220,38,38,.12);
+  --ac:#2563eb;--acbg:rgba(37,99,235,.12);--sh:0 8px 24px rgba(15,23,42,.06)
+}
+@media(prefers-color-scheme:dark){
+  :root{
+    --bg:#0b111a;--card:#131c28;--card2:#182332;--tx:#f1f5f9;--mu:#94a3b8;--bd:#253346;
+    --ok:#22c55e;--okbg:rgba(34,197,94,.14);--warn:#f87171;--warnbg:rgba(248,113,113,.15);
+    --ac:#3b82f6;--acbg:rgba(59,130,246,.16);--sh:0 10px 28px rgba(0,0,0,.35)
+  }
+}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--tx);line-height:1.4}
+header{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 18px;background:var(--card);border-bottom:1px solid var(--bd);position:sticky;top:0;z-index:5;box-shadow:var(--sh)}
+.brand{display:flex;align-items:center;gap:10px}
+.logo{width:36px;height:36px;border-radius:10px;background:linear-gradient(135deg,#2563eb,#0ea5e9);display:grid;place-items:center;color:#fff;flex:none}
+h1{font-size:17px;margin:0;font-weight:700}
+.subhead{font-size:11px;color:var(--mu)}
+.head-r{display:flex;align-items:center;gap:10px}
+.conn{display:inline-flex;align-items:center;font-size:12px;color:var(--mu);background:var(--card2);border:1px solid var(--bd);padding:5px 10px;border-radius:999px;white-space:nowrap}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--warn);margin-right:6px;flex:none}
+.dot.on{background:var(--ok);box-shadow:0 0 0 3px var(--okbg)}
+button{font:inherit;cursor:pointer}
+.btn{background:var(--ac);color:#fff;border:0;border-radius:9px;padding:10px 14px;font-weight:600}
+.btn.ghost{background:var(--card2);color:var(--tx);border:1px solid var(--bd);padding:6px 11px;font-size:12px;font-weight:600}
+main{max-width:960px;margin:0 auto;padding:16px}
+.banner{display:none;padding:12px 16px;border-radius:12px;background:var(--warn);color:#fff;font-weight:700;margin-bottom:14px;box-shadow:var(--sh)}
+h2{font-size:12px;color:var(--mu);margin:20px 2px 10px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;display:flex;align-items:center;justify-content:space-between}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(205px,1fr));gap:12px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:14px;box-shadow:var(--sh);display:flex;gap:12px;align-items:center}
+.thumb{width:46px;height:46px;border-radius:12px;background:var(--acbg);color:var(--ac);display:grid;place-items:center;flex:none;border:1px solid var(--bd)}
+.thumb.ok{background:var(--okbg);color:var(--ok)}
+.thumb.warn{background:var(--warnbg);color:var(--warn)}
+.meta{min-width:0;flex:1}
+.lb{font-size:12px;color:var(--mu);font-weight:600}
+.val{font-size:19px;font-weight:800;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hint{font-size:11px;color:var(--mu);margin-top:2px}
+.bad{color:var(--warn)}.good{color:var(--ok)}
+.ctrl-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(360px,1fr));gap:12px}
+.row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px;background:var(--card);border:1px solid var(--bd);border-radius:14px;box-shadow:var(--sh)}
+.row-l{display:flex;align-items:center;gap:12px;min-width:0}
+.nm{font-weight:700;font-size:15px}
+.sub{font-size:12px;color:var(--mu);margin-top:2px}
+.badge{display:inline-block;font-size:11px;padding:2px 8px;border-radius:999px;background:var(--card2);color:var(--mu);border:1px solid var(--bd);margin-left:7px;font-weight:600;vertical-align:middle}
+.badge.on{background:var(--okbg);color:var(--ok);border-color:transparent}
+.sw{position:relative;width:54px;height:30px;flex:none}
+.sw input{opacity:0;width:100%;height:100%;position:absolute;margin:0;z-index:2;cursor:pointer}
+.sl{position:absolute;inset:0;background:#cbd5e1;border-radius:30px;transition:.2s}
+@media(prefers-color-scheme:dark){.sl{background:#334155}}
+.sl:before{content:"";position:absolute;width:24px;height:24px;left:3px;top:3px;background:#fff;border-radius:50%;transition:.2s;box-shadow:0 2px 4px rgba(0,0,0,.25)}
+.sw input:checked+.sl{background:var(--ac)}
+.sw input:checked+.sl:before{transform:translateX(24px)}
+.table-wrap{background:var(--card);border:1px solid var(--bd);border-radius:14px;overflow-x:auto;box-shadow:var(--sh)}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{padding:10px 14px;text-align:left;border-bottom:1px solid var(--bd)}
+th{background:var(--card2);color:var(--mu);font-size:11px;text-transform:uppercase;letter-spacing:.04em;font-weight:700}
+tr:last-child td{border-bottom:0}
+.pill{display:inline-block;padding:2px 9px;border-radius:999px;font-size:11px;font-weight:700}
+.pill.ok{background:var(--okbg);color:var(--ok)}
+.pill.warn{background:var(--warnbg);color:var(--warn)}
+.pill.idle{background:var(--card2);color:var(--mu)}
+#dn{position:fixed;inset:0;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:16px;z-index:10}
+#dn form{width:100%;max-width:350px;background:var(--card);border:1px solid var(--bd);border-radius:16px;padding:22px;box-shadow:var(--sh)}
+#dn input{width:100%;padding:11px 12px;margin:0 0 10px;border:1px solid var(--bd);border-radius:9px;background:var(--card2);color:var(--tx);font:inherit}
+#dn .btn{width:100%}
+#loi{color:var(--warn);font-size:13px;min-height:18px;margin-bottom:8px;font-weight:600}
+.foot{text-align:center;font-size:12px;color:var(--mu);margin:18px 0 6px}
+@media(max-width:480px){.grid{grid-template-columns:1fr}.ctrl-list{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div id="dn"><form onsubmit="dangNhap(event)">
+  <h1 style="font-size:20px;margin-bottom:4px">Nhà thông minh</h1>
+  <p style="margin:0 0 16px;font-size:13px;color:var(--mu)">Đăng nhập để điều khiển từ xa qua EMQX Cloud</p>
+  <input id="u" placeholder="Tài khoản" autocomplete="username" required>
+  <input id="p" type="password" placeholder="Mật khẩu" autocomplete="current-password" required>
+  <div id="loi"></div>
+  <button class="btn" type="submit">Đăng nhập</button>
+</form></div>
+
+<header>
+  <div class="brand">
+    <div class="logo" aria-hidden="true">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1v-9.5z"/></svg>
+    </div>
+    <div>
+      <h1>Nhà thông minh ESP32</h1>
+      <div class="subhead">Giám sát &amp; điều khiển qua EMQX Cloud</div>
+    </div>
+  </div>
+  <div class="head-r">
+    <span class="conn"><span id="dot" class="dot"></span><span id="cn">Chưa kết nối</span></span>
+    <button class="btn ghost" onclick="dangXuat()">Đăng xuất</button>
+  </div>
+</header>
+
+<main>
+  <div id="nguy" class="banner">CẢNH BÁO KHẨN CẤP: Phát hiện khí gas (MQ2) hoặc lửa!</div>
+
+  <h2><span>Cảm biến &amp; cảnh báo</span><span id="ts" style="font-weight:500;text-transform:none">Đang chờ dữ liệu...</span></h2>
+  <div class="grid">
+    <div class="card">
+      <div id="ic_t" class="thumb"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 14.76V5a2 2 0 1 0-4 0v9.76a4 4 0 1 0 4 0z"/><path d="M12 9v6"/></svg></div>
+      <div class="meta"><div class="lb">Nhiệt độ (DHT22)</div><div id="t" class="val">--</div><div class="hint">GPIO 4 · Chu kỳ 2s</div></div>
+    </div>
+    <div class="card">
+      <div id="ic_h" class="thumb"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></svg></div>
+      <div class="meta"><div class="lb">Độ ẩm (DHT22)</div><div id="h" class="val">--</div><div class="hint">Độ ẩm không khí %RH</div></div>
+    </div>
+    <div class="card">
+      <div id="ic_mua" class="thumb"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 13H7a4 4 0 1 1 .88-7.9A5.5 5.5 0 0 1 18.5 7.5 3.5 3.5 0 0 1 16 13z"/><path d="M8 17l-1 3M12 17l-1 3M16 17l-1 3"/></svg></div>
+      <div class="meta"><div class="lb">Cảm biến mưa</div><div id="mua" class="val">--</div><div class="hint">GPIO 34 ADC · Tự đóng rèm</div></div>
+    </div>
+    <div class="card">
+      <div id="ic_gas" class="thumb"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M8 12h8M12 8v8"/></svg></div>
+      <div class="meta"><div class="lb">Cảm biến gas (MQ2)</div><div id="gas" class="val">--</div><div class="hint">GPIO 35 ADC · Ngưỡng 700</div></div>
+    </div>
+    <div class="card">
+      <div id="ic_lua" class="thumb"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2c2.5 3.5 5 5.5 5 9a5 5 0 1 1-10 0c0-2.2 1.2-4 2.5-5.5C9.5 7 10.5 8 11 9c.5-2.5.5-4.5 1-7z"/></svg></div>
+      <div class="meta"><div class="lb">Cảm biến lửa</div><div id="lua" class="val">--</div><div class="hint">GPIO 14 DO · Chống nhiễu</div></div>
+    </div>
+    <div class="card">
+      <div id="ic_ng" class="thumb"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg></div>
+      <div class="meta"><div class="lb">Trạng thái nguy hiểm</div><div id="ng" class="val">--</div><div class="hint">Tổng hợp Gas &amp; Lửa</div></div>
+    </div>
+    <div class="card">
+      <div id="ic_coi" class="thumb"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg></div>
+      <div class="meta"><div class="lb">Còi báo động</div><div id="coi" class="val">--</div><div class="hint">GPIO 33 · Qua C1815</div></div>
+    </div>
+  </div>
+
+  <h2><span>Điều khiển cơ cấu chấp hành</span></h2>
+  <div class="ctrl-list">
+    <div class="row">
+      <div class="row-l">
+        <div id="ic_fan1" class="thumb"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="2.5"/><path d="M12 9.5C12 5 8.5 3 6.5 5S7 10 10.5 11"/><path d="M14.2 13.2c4 2 7.5.5 7.5-2.5S17 7.5 14 10"/><path d="M10.2 13.5c-2.5 3.5-1 7.5 2 7.5s3-4 1.2-7"/></svg></div>
+        <div><div class="nm">Quạt 1<span id="b_fan1" class="badge">--</span></div><div class="sub">GPIO 25 · Tự bật khi có gas</div></div>
+      </div>
+      <label class="sw"><input type="checkbox" id="s_fan1" onchange="gui('fan1',this)"><span class="sl"></span></label>
+    </div>
+
+    <div class="row">
+      <div class="row-l">
+        <div id="ic_fan2" class="thumb"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="2.5"/><path d="M12 9.5C12 5 8.5 3 6.5 5S7 10 10.5 11"/><path d="M14.2 13.2c4 2 7.5.5 7.5-2.5S17 7.5 14 10"/><path d="M10.2 13.5c-2.5 3.5-1 7.5 2 7.5s3-4 1.2-7"/></svg></div>
+        <div><div class="nm">Quạt 2<span id="b_fan2" class="badge">--</span></div><div class="sub">GPIO 26 · Tự bật khi nóng &gt;35°C hoặc lửa</div></div>
+      </div>
+      <label class="sw"><input type="checkbox" id="s_fan2" onchange="gui('fan2',this)"><span class="sl"></span></label>
+    </div>
+
+    <div class="row">
+      <div class="row-l">
+        <div id="ic_door" class="thumb"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 21V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16"/><path d="M3 21h18"/><circle cx="15" cy="12" r="1.2"/></svg></div>
+        <div><div class="nm">Servo cửa<span id="b_door" class="badge">--</span></div><div class="sub">GPIO 13 · Bật = mở, tắt = đóng</div></div>
+      </div>
+      <label class="sw"><input type="checkbox" id="s_door" onchange="gui('door',this)"><span class="sl"></span></label>
+    </div>
+
+    <div class="row">
+      <div class="row-l">
+        <div id="ic_curtain" class="thumb"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/><line x1="9" y1="4" x2="9" y2="20"/><line x1="15" y1="4" x2="15" y2="20"/><line x1="3" y1="8" x2="21" y2="8"/></svg></div>
+        <div><div class="nm">Servo rèm<span id="b_curtain" class="badge">--</span></div><div class="sub">GPIO 16 · Bật = mở, tắt = đóng</div></div>
+      </div>
+      <label class="sw"><input type="checkbox" id="s_curtain" onchange="gui('curtain',this)"><span class="sl"></span></label>
+    </div>
+  </div>
+
+  <h2><span>Bảng dữ liệu thời gian thực</span><span id="tbl_cnt" style="font-weight:500;text-transform:none">0/15 mẫu</span></h2>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Thời điểm</th>
+          <th>Nhiệt độ</th>
+          <th>Độ ẩm</th>
+          <th>Mưa</th>
+          <th>Gas (MQ2)</th>
+          <th>Lửa</th>
+          <th>Còi</th>
+          <th>Quạt 1 / 2</th>
+          <th>Cửa / Rèm</th>
+        </tr>
+      </thead>
+      <tbody id="rt_body">
+        <tr><td colspan="9" style="text-align:center;color:var(--mu)">Đang chờ dữ liệu từ ESP32...</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="foot">Cập nhật thời gian thực qua MQTT · Lưu tối đa 15 bản ghi gần nhất trên trình duyệt</div>
+</main>
+
+<script>
+const WEB_USER     = "admin";
+const WEB_PASS     = "012011972";
+const BROKER_WS    = "wss://d7dffd11.ala.asia-southeast1.emqx.com:8084/mqtt";
+const MQTT_USER    = "esp32_home";
+const MQTT_PASS    = "012011972";
+const TOPIC_STATUS = "smarthome/phong/status";
+const TOPIC_CMD    = "smarthome/phong/cmd";
+
+let client = null, lichSu = [];
+const $ = id => document.getElementById(id);
+
+function dangNhap(e) {
+  e.preventDefault();
+  if ($('u').value === WEB_USER && $('p').value === WEB_PASS) {
+    sessionStorage.setItem('auth_ok', '1');
+    $('dn').style.display = 'none';
+    ketNoiMQTT();
+  } else {
+    $('loi').textContent = 'Sai tài khoản hoặc mật khẩu!';
+  }
+}
+
+function dangXuat() {
+  sessionStorage.removeItem('auth_ok');
+  if (client) client.end();
+  location.reload();
+}
+
+function ketNoiMQTT() {
+  client = mqtt.connect(BROKER_WS, {
+    clientId: 'web_' + Math.random().toString(16).slice(2, 8),
+    username: MQTT_USER,
+    password: MQTT_PASS,
+    clean: true,
+    reconnectPeriod: 3000
+  });
+
+  client.on('connect', () => {
+    $('dot').className = 'dot on';
+    $('cn').textContent = 'Đã kết nối EMQX';
+    client.subscribe(TOPIC_STATUS);
+  });
+
+  client.on('reconnect', () => {
+    $('dot').className = 'dot';
+    $('cn').textContent = 'Đang kết nối lại...';
+  });
+
+  client.on('close', () => {
+    $('dot').className = 'dot';
+    $('cn').textContent = 'Mất kết nối';
+  });
+
+  client.on('error', () => {
+    $('dot').className = 'dot';
+    $('cn').textContent = 'Lỗi kết nối WSS';
+  });
+
+  client.on('message', (topic, message) => {
+    if (topic === TOPIC_STATUS) {
+      try {
+        const d = JSON.parse(message.toString());
+        capNhatGiaoDien(d);
+      } catch (err) {}
+    }
+  });
+}
+
+function gui(tb, el) {
+  if (!client || !client.connected) return;
+  const payload = JSON.stringify({ tb: tb, bat: el.checked ? 1 : 0 });
+  client.publish(TOPIC_CMD, payload);
+}
+
+function setIc(id, cls) { const e = $('ic_' + id); if (e) e.className = 'thumb' + (cls ? ' ' + cls : ''); }
+function tt(id, xau, chuXau, chuTot, icId) {
+  const e = $(id); e.textContent = xau ? chuXau : chuTot; e.className = 'val ' + (xau ? 'bad' : 'good');
+  if (icId) setIc(icId, xau ? 'warn' : 'ok');
+}
+function bd(id, on, chuOn, chuOff) { const e = $(id); e.textContent = on ? chuOn : chuOff; e.className = 'badge' + (on ? ' on' : ''); }
+function pill(text, cls) { return `<span class="pill ${cls}">${text}</span>`; }
+
+function capNhatGiaoDien(d) {
+  $('t').textContent = d.temp === null ? 'Lỗi' : Number(d.temp).toFixed(1) + ' °C';
+  $('t').className = 'val ' + (d.temp === null ? 'bad' : 'good');
+  setIc('t', d.temp === null ? 'warn' : 'ok');
+
+  $('h').textContent = d.hum === null ? 'Lỗi' : Math.round(Number(d.hum)) + ' %';
+  $('h').className = 'val ' + (d.hum === null ? 'bad' : 'good');
+  setIc('h', d.hum === null ? 'warn' : 'ok');
+
+  tt('mua', d.rain, 'Có mưa', 'Không mưa', 'mua');
+  tt('gas', d.gas, 'CẢNH BÁO', 'Bình thường', 'gas');
+  tt('lua', d.flame, 'CÓ LỬA', 'Không có', 'lua');
+  tt('ng', d.danger, 'NGUY HIỂM', 'An toàn', 'ng');
+
+  $('coi').textContent = d.buzzer ? 'Đang kêu' : 'Tắt';
+  $('coi').className = 'val ' + (d.buzzer ? 'bad' : 'good');
+  setIc('coi', d.buzzer ? 'warn' : 'ok');
+  $('nguy').style.display = d.danger ? 'block' : 'none';
+
+  bd('b_fan1', d.fan1, 'Đang chạy', 'Tắt');
+  bd('b_fan2', d.fan2, 'Đang chạy', 'Tắt');
+  bd('b_door', d.door, 'Đang mở', 'Đã đóng');
+  bd('b_curtain', d.curtain, 'Đang mở', 'Đã đóng');
+
+  setIc('fan1', d.fan1 ? 'ok' : '');
+  setIc('fan2', d.fan2 ? 'ok' : '');
+  setIc('door', d.door ? 'ok' : '');
+  setIc('curtain', d.curtain ? 'ok' : '');
+
+  $('s_fan1').checked = !!d.ctrlFan1;
+  $('s_fan2').checked = !!d.ctrlFan2;
+  $('s_door').checked = !!d.door;
+  $('s_curtain').checked = !!d.curtain;
+
+  const gio = new Date().toTimeString().slice(0, 8);
+  $('ts').textContent = 'Cập nhật lúc ' + gio;
+
+  lichSu.unshift({
+    t: gio,
+    temp: d.temp === null ? 'Lỗi' : Number(d.temp).toFixed(1) + '°C',
+    hum: d.hum === null ? 'Lỗi' : Math.round(Number(d.hum)) + '%',
+    rain: d.rain ? pill('Có mưa', 'warn') : pill('Khô', 'ok'),
+    gas: d.gas ? pill('Báo động', 'warn') : pill('Bình thường', 'ok'),
+    flame: d.flame ? pill('Có lửa', 'warn') : pill('An toàn', 'ok'),
+    buzzer: d.buzzer ? pill('Kêu', 'warn') : pill('Tắt', 'idle'),
+    fans: (d.fan1 ? 'ON' : 'OFF') + ' / ' + (d.fan2 ? 'ON' : 'OFF'),
+    act: (d.door ? 'Mở' : 'Đóng') + ' / ' + (d.curtain ? 'Mở' : 'Đóng')
+  });
+  if (lichSu.length > 15) lichSu.pop();
+  $('tbl_cnt').textContent = lichSu.length + '/15 mẫu';
+  $('rt_body').innerHTML = lichSu.map(r =>
+    `<tr><td><b>${r.t}</b></td><td>${r.temp}</td><td>${r.hum}</td><td>${r.rain}</td><td>${r.gas}</td><td>${r.flame}</td><td>${r.buzzer}</td><td>${r.fans}</td><td>${r.act}</td></tr>`
+  ).join('');
+}
+
+if (sessionStorage.getItem('auth_ok') === '1') {
+  $('dn').style.display = 'none';
+  ketNoiMQTT();
+}
+</script>
+</body>
+</html>

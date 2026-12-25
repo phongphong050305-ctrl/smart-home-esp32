@@ -2,232 +2,1241 @@
 <html lang="vi">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Nhà thông minh ESP32 - EMQX Cloud</title>
-<script src="https://cdn.jsdelivr.net/npm/mqtt/dist/mqtt.min.js"></script>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>ESP32 SmartHome — Giám sát & Điều khiển</title>
+<script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
 <style>
-:root{
-  --bg:#eef2f7;--card:#ffffff;--card2:#f8fafc;--tx:#0f172a;--mu:#64748b;--bd:#dce3ec;
-  --ok:#16a34a;--okbg:rgba(22,163,74,.12);--warn:#dc2626;--warnbg:rgba(220,38,38,.12);
-  --ac:#2563eb;--acbg:rgba(37,99,235,.12);--sh:0 8px 24px rgba(15,23,42,.06)
+:root {
+  --bg: #f3f4f6;
+  --surface: #ffffff;
+  --surface-2: #f8f9fb;
+  --border: #dfe3e8;
+  --border-strong: #c8cfd8;
+  --text: #111827;
+  --muted: #5f6b7a;
+  --accent: #0f62fe;
+  --accent-soft: #eef4ff;
+  --ok: #15803d;
+  --ok-soft: #ecfdf3;
+  --ok-bd: #bbf7d0;
+  --warn: #b45309;
+  --warn-soft: #fffbeb;
+  --warn-bd: #fde68a;
+  --danger: #c81e1e;
+  --danger-soft: #fef2f2;
+  --danger-bd: #fecaca;
+  --switch-off: #cbd5e1;
+  --radius: 8px;
+  --radius-sm: 6px;
 }
-@media(prefers-color-scheme:dark){
-  :root{
-    --bg:#0b111a;--card:#131c28;--card2:#182332;--tx:#f1f5f9;--mu:#94a3b8;--bd:#253346;
-    --ok:#22c55e;--okbg:rgba(34,197,94,.14);--warn:#f87171;--warnbg:rgba(248,113,113,.15);
-    --ac:#3b82f6;--acbg:rgba(59,130,246,.16);--sh:0 10px 28px rgba(0,0,0,.35)
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0f1115;
+    --surface: #171a21;
+    --surface-2: #1e222b;
+    --border: #2a303c;
+    --border-strong: #3a4252;
+    --text: #f3f4f6;
+    --muted: #98a2b3;
+    --accent: #4589ff;
+    --accent-soft: rgba(69,137,255,.14);
+    --ok: #4ade80;
+    --ok-soft: rgba(34,197,94,.12);
+    --ok-bd: rgba(34,197,94,.28);
+    --warn: #fbbf24;
+    --warn-soft: rgba(245,158,11,.12);
+    --warn-bd: rgba(245,158,11,.3);
+    --danger: #f87171;
+    --danger-soft: rgba(239,68,68,.14);
+    --danger-bd: rgba(239,68,68,.35);
+    --switch-off: #374151;
   }
 }
-*{box-sizing:border-box}
-body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--tx);line-height:1.4}
-header{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 18px;background:var(--card);border-bottom:1px solid var(--bd);position:sticky;top:0;z-index:5;box-shadow:var(--sh)}
-.brand{display:flex;align-items:center;gap:10px}
-.logo{width:36px;height:36px;border-radius:10px;background:linear-gradient(135deg,#2563eb,#0ea5e9);display:grid;place-items:center;color:#fff;flex:none}
-h1{font-size:17px;margin:0;font-weight:700}
-.subhead{font-size:11px;color:var(--mu)}
-.head-r{display:flex;align-items:center;gap:10px}
-.conn{display:inline-flex;align-items:center;font-size:12px;color:var(--mu);background:var(--card2);border:1px solid var(--bd);padding:5px 10px;border-radius:999px;white-space:nowrap}
-.dot{width:8px;height:8px;border-radius:50%;background:var(--warn);margin-right:6px;flex:none}
-.dot.on{background:var(--ok);box-shadow:0 0 0 3px var(--okbg)}
-button{font:inherit;cursor:pointer}
-.btn{background:var(--ac);color:#fff;border:0;border-radius:9px;padding:10px 14px;font-weight:600}
-.btn.ghost{background:var(--card2);color:var(--tx);border:1px solid var(--bd);padding:6px 11px;font-size:12px;font-weight:600}
-main{max-width:960px;margin:0 auto;padding:16px}
-.banner{display:none;padding:12px 16px;border-radius:12px;background:var(--warn);color:#fff;font-weight:700;margin-bottom:14px;box-shadow:var(--sh)}
-h2{font-size:12px;color:var(--mu);margin:20px 2px 10px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;display:flex;align-items:center;justify-content:space-between}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(205px,1fr));gap:12px}
-.card{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:14px;box-shadow:var(--sh);display:flex;gap:12px;align-items:center}
-.thumb{width:46px;height:46px;border-radius:12px;background:var(--acbg);color:var(--ac);display:grid;place-items:center;flex:none;border:1px solid var(--bd)}
-.thumb.ok{background:var(--okbg);color:var(--ok)}
-.thumb.warn{background:var(--warnbg);color:var(--warn)}
-.meta{min-width:0;flex:1}
-.lb{font-size:12px;color:var(--mu);font-weight:600}
-.val{font-size:19px;font-weight:800;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.hint{font-size:11px;color:var(--mu);margin-top:2px}
-.bad{color:var(--warn)}.good{color:var(--ok)}
-.ctrl-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(360px,1fr));gap:12px}
-.row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px;background:var(--card);border:1px solid var(--bd);border-radius:14px;box-shadow:var(--sh)}
-.row-l{display:flex;align-items:center;gap:12px;min-width:0}
-.nm{font-weight:700;font-size:15px}
-.sub{font-size:12px;color:var(--mu);margin-top:2px}
-.badge{display:inline-block;font-size:11px;padding:2px 8px;border-radius:999px;background:var(--card2);color:var(--mu);border:1px solid var(--bd);margin-left:7px;font-weight:600;vertical-align:middle}
-.badge.on{background:var(--okbg);color:var(--ok);border-color:transparent}
-.sw{position:relative;width:54px;height:30px;flex:none}
-.sw input{opacity:0;width:100%;height:100%;position:absolute;margin:0;z-index:2;cursor:pointer}
-.sl{position:absolute;inset:0;background:#cbd5e1;border-radius:30px;transition:.2s}
-@media(prefers-color-scheme:dark){.sl{background:#334155}}
-.sl:before{content:"";position:absolute;width:24px;height:24px;left:3px;top:3px;background:#fff;border-radius:50%;transition:.2s;box-shadow:0 2px 4px rgba(0,0,0,.25)}
-.sw input:checked+.sl{background:var(--ac)}
-.sw input:checked+.sl:before{transform:translateX(24px)}
-.table-wrap{background:var(--card);border:1px solid var(--bd);border-radius:14px;overflow-x:auto;box-shadow:var(--sh)}
-table{width:100%;border-collapse:collapse;font-size:13px}
-th,td{padding:10px 14px;text-align:left;border-bottom:1px solid var(--bd)}
-th{background:var(--card2);color:var(--mu);font-size:11px;text-transform:uppercase;letter-spacing:.04em;font-weight:700}
-tr:last-child td{border-bottom:0}
-.pill{display:inline-block;padding:2px 9px;border-radius:999px;font-size:11px;font-weight:700}
-.pill.ok{background:var(--okbg);color:var(--ok)}
-.pill.warn{background:var(--warnbg);color:var(--warn)}
-.pill.idle{background:var(--card2);color:var(--mu)}
-#dn{position:fixed;inset:0;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:16px;z-index:10}
-#dn form{width:100%;max-width:350px;background:var(--card);border:1px solid var(--bd);border-radius:16px;padding:22px;box-shadow:var(--sh)}
-#dn input{width:100%;padding:11px 12px;margin:0 0 10px;border:1px solid var(--bd);border-radius:9px;background:var(--card2);color:var(--tx);font:inherit}
-#dn .btn{width:100%}
-#loi{color:var(--warn);font-size:13px;min-height:18px;margin-bottom:8px;font-weight:600}
-.foot{text-align:center;font-size:12px;color:var(--mu);margin:18px 0 6px}
-@media(max-width:480px){.grid{grid-template-columns:1fr}.ctrl-list{grid-template-columns:1fr}}
+
+:root[data-theme="dark"] {
+  --bg: #0f1115;
+  --surface: #171a21;
+  --surface-2: #1e222b;
+  --border: #2a303c;
+  --border-strong: #3a4252;
+  --text: #f3f4f6;
+  --muted: #98a2b3;
+  --accent: #4589ff;
+  --accent-soft: rgba(69,137,255,.14);
+  --ok: #4ade80;
+  --ok-soft: rgba(34,197,94,.12);
+  --ok-bd: rgba(34,197,94,.28);
+  --warn: #fbbf24;
+  --warn-soft: rgba(245,158,11,.12);
+  --warn-bd: rgba(245,158,11,.3);
+  --danger: #f87171;
+  --danger-soft: rgba(239,68,68,.14);
+  --danger-bd: rgba(239,68,68,.35);
+  --switch-off: #374151;
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; }
+body {
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  font-size: 14px;
+  line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
+}
+.num { font-variant-numeric: tabular-nums; }
+button, input { font: inherit; color: inherit; }
+button { cursor: pointer; }
+.hidden { display: none !important; }
+
+/* ---------- Shared UI ---------- */
+.dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--danger);
+  flex: none;
+}
+.dot.on { background: var(--ok); }
+.dot.wait { background: var(--warn); }
+
+.btn-primary {
+  width: 100%;
+  padding: 10px 14px;
+  background: var(--accent);
+  color: #fff;
+  border: 0;
+  border-radius: var(--radius-sm);
+  font-weight: 600;
+  transition: opacity .15s;
+}
+.btn-primary:hover { opacity: .92; }
+
+.btn-ghost {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  font-size: 12.5px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.btn-ghost:hover { background: var(--surface-2); border-color: var(--border-strong); }
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 8px;
+  border-radius: 4px;
+  font-size: 11.5px;
+  font-weight: 600;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--muted);
+  white-space: nowrap;
+}
+.badge.ok { background: var(--ok-soft); color: var(--ok); border-color: var(--ok-bd); }
+.badge.warn { background: var(--warn-soft); color: var(--warn); border-color: var(--warn-bd); }
+.badge.danger { background: var(--danger-soft); color: var(--danger); border-color: var(--danger-bd); }
+.badge.accent { background: var(--accent-soft); color: var(--accent); border-color: transparent; }
+
+.switch {
+  position: relative;
+  width: 44px;
+  height: 24px;
+  flex: none;
+  display: inline-block;
+}
+.switch input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  cursor: pointer;
+  z-index: 2;
+}
+.switch span {
+  position: absolute;
+  inset: 0;
+  background: var(--switch-off);
+  border-radius: 99px;
+  transition: background .16s ease;
+}
+.switch span::before {
+  content: "";
+  position: absolute;
+  width: 18px;
+  height: 18px;
+  left: 3px;
+  top: 3px;
+  background: #fff;
+  border-radius: 50%;
+  transition: transform .16s ease;
+  box-shadow: 0 1px 2px rgba(0,0,0,.22);
+}
+.switch input:checked + span { background: var(--accent); }
+.switch input:checked + span::before { transform: translateX(20px); }
+.switch.lg { width: 52px; height: 30px; }
+.switch.lg span::before { width: 24px; height: 24px; }
+.switch.lg input:checked + span::before { transform: translateX(22px); }
+
+/* ---------- Login Screen ---------- */
+#view-login {
+  min-height: 100dvh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+.login-box {
+  width: 100%;
+  max-width: 400px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  overflow: hidden;
+}
+.login-head {
+  padding: 20px 22px 16px;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.brand-mark {
+  width: 34px;
+  height: 34px;
+  border-radius: 7px;
+  background: var(--text);
+  color: var(--surface);
+  display: grid;
+  place-items: center;
+  flex: none;
+}
+.login-head h1 { margin: 0; font-size: 16px; font-weight: 700; letter-spacing: -.01em; }
+.login-head p { margin: 2px 0 0; font-size: 12.5px; color: var(--muted); }
+
+.mode-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  background: var(--surface-2);
+  border-bottom: 1px solid var(--border);
+}
+.mode-tab {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 11px 10px;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 600;
+  border-bottom: 2px solid transparent;
+}
+.mode-tab.active {
+  background: var(--surface);
+  color: var(--text);
+  border-bottom-color: var(--accent);
+}
+
+.login-body { padding: 20px 22px 22px; }
+.field { margin-bottom: 12px; }
+.field label {
+  display: block;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+  margin-bottom: 5px;
+}
+.field input {
+  width: 100%;
+  padding: 9px 11px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  outline: none;
+}
+.field input:focus { border-color: var(--accent); background: var(--surface); }
+#loi {
+  min-height: 18px;
+  font-size: 12.5px;
+  color: var(--danger);
+  font-weight: 500;
+  margin-bottom: 10px;
+}
+.login-note {
+  margin-top: 14px;
+  padding: 9px 11px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  font-size: 12px;
+  color: var(--muted);
+  line-height: 1.5;
+}
+.login-note code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 11.5px;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  padding: 1px 4px;
+  border-radius: 3px;
+}
+
+/* ---------- PART 1: DESKTOP WEB MONITOR ---------- */
+.d-topbar {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  padding: 0 20px;
+  height: 54px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.d-brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.d-title { font-size: 14.5px; font-weight: 700; white-space: nowrap; }
+.d-sep { width: 1px; height: 18px; background: var(--border); }
+.d-sub { font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.d-actions { display: flex; align-items: center; gap: 8px; flex: none; }
+.conn-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 10px;
+  border: 1px solid var(--border);
+  border-radius: 99px;
+  font-size: 12px;
+  color: var(--muted);
+  background: var(--surface-2);
+  white-space: nowrap;
+}
+
+.d-wrap {
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 18px 20px 30px;
+}
+
+.alert-bar {
+  display: none;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  margin-bottom: 16px;
+  border-radius: var(--radius);
+  background: var(--danger);
+  color: #fff;
+  font-weight: 600;
+  font-size: 13.5px;
+}
+.alert-bar.show { display: flex; }
+
+.d-meta-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+.d-meta-left { display: flex; align-items: center; gap: 10px; font-size: 12.5px; color: var(--muted); }
+.d-meta-left strong { color: var(--text); font-weight: 600; }
+
+.d-top-grid {
+  display: grid;
+  grid-template-columns: 1.15fr 1.15fr 1.7fr;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+.panel {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+.kpi-card {
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 10px;
+}
+.kpi-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.kpi-label { font-size: 12px; font-weight: 600; color: var(--muted); }
+.kpi-bottom {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+}
+.kpi-val {
+  font-size: 30px;
+  font-weight: 700;
+  letter-spacing: -.02em;
+  line-height: 1.05;
+}
+.kpi-unit { font-size: 14px; font-weight: 500; color: var(--muted); margin-left: 2px; }
+.kpi-sub { font-size: 11.5px; color: var(--muted); margin-top: 5px; }
+.spark { width: 112px; height: 32px; flex: none; opacity: .9; }
+
+.safety-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+}
+.safety-cell {
+  padding: 12px 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  border-right: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+}
+.safety-cell:nth-child(2n) { border-right: 0; }
+.safety-cell:nth-child(n+3) { border-bottom: 0; }
+.safety-cell.is-bad { background: var(--danger-soft); }
+.safety-name { font-size: 12.5px; font-weight: 600; }
+.safety-gpio { font-size: 11px; color: var(--muted); margin-top: 1px; }
+
+.d-main-grid {
+  display: grid;
+  grid-template-columns: 330px 1fr;
+  gap: 12px;
+  align-items: start;
+}
+.panel-head {
+  padding: 11px 14px;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.panel-title {
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: .04em;
+  color: var(--muted);
+}
+
+.ctrl-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 13px 14px;
+  border-bottom: 1px solid var(--border);
+}
+.ctrl-item:last-child { border-bottom: 0; }
+.ctrl-info { min-width: 0; }
+.ctrl-name-row { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+.ctrl-name { font-size: 13.5px; font-weight: 600; }
+.ctrl-sub { font-size: 11.5px; color: var(--muted); margin-top: 3px; }
+.ctrl-mode { font-size: 11px; font-weight: 600; color: var(--muted); margin-top: 3px; }
+.ctrl-mode.auto { color: var(--warn); }
+
+.table-scroll { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+th, td {
+  padding: 9px 12px;
+  text-align: left;
+  border-bottom: 1px solid var(--border);
+  white-space: nowrap;
+}
+th {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: .03em;
+  color: var(--muted);
+  background: var(--surface-2);
+}
+tbody tr:last-child td { border-bottom: 0; }
+tbody tr:hover { background: var(--surface-2); }
+.empty-row { text-align: center; color: var(--muted); padding: 28px 12px; }
+
+.d-foot {
+  margin-top: 14px;
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  font-size: 11.5px;
+  color: var(--muted);
+}
+
+/* ---------- PART 2: MOBILE REMOTE APP ---------- */
+#view-mobile {
+  min-height: 100dvh;
+  display: flex;
+  align-items: stretch;
+  justify-content: center;
+  background: var(--bg);
+}
+.phone-shell {
+  width: 100%;
+  max-width: 430px;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg);
+  position: relative;
+}
+@media (min-width: 520px) {
+  #view-mobile { padding: 20px 12px; align-items: flex-start; }
+  .phone-shell {
+    min-height: min(820px, calc(100dvh - 40px));
+    max-height: calc(100dvh - 40px);
+    border: 1px solid var(--border-strong);
+    border-radius: 18px;
+    overflow: hidden;
+    background: var(--bg);
+  }
+}
+
+.m-header {
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  padding: 12px 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex: none;
+}
+.m-header-title { font-size: 15px; font-weight: 700; }
+.m-header-sub {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11.5px;
+  color: var(--muted);
+  margin-top: 2px;
+}
+.m-head-btns { display: flex; gap: 6px; }
+.m-icon-btn {
+  width: 34px;
+  height: 34px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--text);
+  display: grid;
+  place-items: center;
+}
+
+.m-scroll {
+  flex: 1;
+  overflow-y: auto;
+  padding: 14px 14px 18px;
+}
+.m-alert {
+  display: none;
+  padding: 11px 12px;
+  background: var(--danger);
+  color: #fff;
+  border-radius: var(--radius);
+  font-size: 13px;
+  font-weight: 600;
+  margin-bottom: 12px;
+}
+.m-alert.show { display: block; }
+
+.m-status-banner {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 12px 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+.m-status-banner.safe { border-left: 3px solid var(--ok); }
+.m-status-banner.bad { border-left: 3px solid var(--danger); background: var(--danger-soft); }
+.m-status-main { font-size: 14px; font-weight: 700; }
+.m-status-sub { font-size: 11.5px; color: var(--muted); margin-top: 2px; }
+
+.m-pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+.m-tile {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 13px;
+}
+.m-tile-lb { font-size: 11.5px; font-weight: 600; color: var(--muted); }
+.m-tile-val { font-size: 24px; font-weight: 700; margin-top: 4px; letter-spacing: -.02em; }
+.m-tile-foot { font-size: 11px; color: var(--muted); margin-top: 4px; }
+
+.m-section-title {
+  font-size: 11.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: .04em;
+  color: var(--muted);
+  margin: 14px 2px 8px;
+}
+
+.m-list {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+.m-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 11px 13px;
+  border-bottom: 1px solid var(--border);
+  font-size: 13px;
+}
+.m-row:last-child { border-bottom: 0; }
+.m-row-l { font-weight: 500; }
+.m-row-sub { font-size: 11px; color: var(--muted); }
+
+.m-ctrl-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 14px;
+  margin-bottom: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.m-ctrl-title { font-size: 15px; font-weight: 600; display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+.m-ctrl-desc { font-size: 12px; color: var(--muted); margin-top: 3px; }
+
+.m-log-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 11px 13px;
+  margin-bottom: 8px;
+}
+.m-log-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 6px;
+}
+.m-log-time { font-size: 12.5px; font-weight: 700; }
+.m-log-env { font-size: 12px; color: var(--muted); }
+.m-log-tags { display: flex; flex-wrap: wrap; gap: 5px; }
+
+.m-nav {
+  flex: none;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  background: var(--surface);
+  border-top: 1px solid var(--border);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+.m-nav-btn {
+  border: 0;
+  background: transparent;
+  padding: 9px 6px 10px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--muted);
+}
+.m-nav-btn.active { color: var(--accent); }
+
+/* ---------- Toast ---------- */
+#toast {
+  position: fixed;
+  left: 50%;
+  bottom: 24px;
+  transform: translateX(-50%) translateY(14px);
+  padding: 9px 14px;
+  border-radius: var(--radius-sm);
+  background: #111827;
+  color: #fff;
+  font-size: 12.5px;
+  font-weight: 500;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity .18s, transform .18s;
+  z-index: 99;
+  max-width: calc(100vw - 32px);
+  text-align: center;
+}
+#toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+#toast.err { background: var(--danger); }
+
+/* ---------- Responsive Desktop ---------- */
+@media (max-width: 960px) {
+  .d-top-grid { grid-template-columns: 1fr 1fr; }
+  .d-top-grid .safety-panel { grid-column: 1 / -1; }
+  .d-main-grid { grid-template-columns: 1fr; }
+}
+@media (max-width: 600px) {
+  .d-sub, .d-sep, .d-user-label { display: none; }
+  .d-top-grid { grid-template-columns: 1fr; }
+  .safety-grid { grid-template-columns: 1fr; }
+  .safety-cell { border-right: 0 !important; border-bottom: 1px solid var(--border) !important; }
+  .safety-cell:last-child { border-bottom: 0 !important; }
+  .d-wrap { padding: 14px 12px 24px; }
+}
 </style>
 </head>
 <body>
-<div id="dn"><form onsubmit="dangNhap(event)">
-  <h1 style="font-size:20px;margin-bottom:4px">Nhà thông minh</h1>
-  <p style="margin:0 0 16px;font-size:13px;color:var(--mu)">Đăng nhập để điều khiển từ xa qua EMQX Cloud</p>
-  <input id="u" placeholder="Tài khoản" autocomplete="username" required>
-  <input id="p" type="password" placeholder="Mật khẩu" autocomplete="current-password" required>
-  <div id="loi"></div>
-  <button class="btn" type="submit">Đăng nhập</button>
-</form></div>
 
-<header>
-  <div class="brand">
-    <div class="logo" aria-hidden="true">
-      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1v-9.5z"/></svg>
-    </div>
-    <div>
-      <h1>Nhà thông minh ESP32</h1>
-      <div class="subhead">Giám sát &amp; điều khiển qua EMQX Cloud</div>
-    </div>
-  </div>
-  <div class="head-r">
-    <span class="conn"><span id="dot" class="dot"></span><span id="cn">Chưa kết nối</span></span>
-    <button class="btn ghost" onclick="dangXuat()">Đăng xuất</button>
-  </div>
-</header>
-
-<main>
-  <div id="nguy" class="banner">CẢNH BÁO KHẨN CẤP: Phát hiện khí gas (MQ2) hoặc lửa!</div>
-
-  <h2><span>Cảm biến &amp; cảnh báo</span><span id="ts" style="font-weight:500;text-transform:none">Đang chờ dữ liệu...</span></h2>
-  <div class="grid">
-    <div class="card">
-      <div id="ic_t" class="thumb"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 14.76V5a2 2 0 1 0-4 0v9.76a4 4 0 1 0 4 0z"/><path d="M12 9v6"/></svg></div>
-      <div class="meta"><div class="lb">Nhiệt độ (DHT22)</div><div id="t" class="val">--</div><div class="hint">GPIO 4 · Chu kỳ 2s</div></div>
-    </div>
-    <div class="card">
-      <div id="ic_h" class="thumb"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></svg></div>
-      <div class="meta"><div class="lb">Độ ẩm (DHT22)</div><div id="h" class="val">--</div><div class="hint">Độ ẩm không khí %RH</div></div>
-    </div>
-    <div class="card">
-      <div id="ic_mua" class="thumb"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 13H7a4 4 0 1 1 .88-7.9A5.5 5.5 0 0 1 18.5 7.5 3.5 3.5 0 0 1 16 13z"/><path d="M8 17l-1 3M12 17l-1 3M16 17l-1 3"/></svg></div>
-      <div class="meta"><div class="lb">Cảm biến mưa</div><div id="mua" class="val">--</div><div class="hint">GPIO 34 ADC · Tự đóng rèm</div></div>
-    </div>
-    <div class="card">
-      <div id="ic_gas" class="thumb"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M8 12h8M12 8v8"/></svg></div>
-      <div class="meta"><div class="lb">Cảm biến gas (MQ2)</div><div id="gas" class="val">--</div><div class="hint">GPIO 35 ADC · Ngưỡng 700</div></div>
-    </div>
-    <div class="card">
-      <div id="ic_lua" class="thumb"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2c2.5 3.5 5 5.5 5 9a5 5 0 1 1-10 0c0-2.2 1.2-4 2.5-5.5C9.5 7 10.5 8 11 9c.5-2.5.5-4.5 1-7z"/></svg></div>
-      <div class="meta"><div class="lb">Cảm biến lửa</div><div id="lua" class="val">--</div><div class="hint">GPIO 14 DO · Chống nhiễu</div></div>
-    </div>
-    <div class="card">
-      <div id="ic_ng" class="thumb"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg></div>
-      <div class="meta"><div class="lb">Trạng thái nguy hiểm</div><div id="ng" class="val">--</div><div class="hint">Tổng hợp Gas &amp; Lửa</div></div>
-    </div>
-    <div class="card">
-      <div id="ic_coi" class="thumb"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg></div>
-      <div class="meta"><div class="lb">Còi báo động</div><div id="coi" class="val">--</div><div class="hint">GPIO 33 · Qua C1815</div></div>
-    </div>
-  </div>
-
-  <h2><span>Điều khiển cơ cấu chấp hành</span></h2>
-  <div class="ctrl-list">
-    <div class="row">
-      <div class="row-l">
-        <div id="ic_fan1" class="thumb"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="2.5"/><path d="M12 9.5C12 5 8.5 3 6.5 5S7 10 10.5 11"/><path d="M14.2 13.2c4 2 7.5.5 7.5-2.5S17 7.5 14 10"/><path d="M10.2 13.5c-2.5 3.5-1 7.5 2 7.5s3-4 1.2-7"/></svg></div>
-        <div><div class="nm">Quạt 1<span id="b_fan1" class="badge">--</span></div><div class="sub">GPIO 25 · Tự bật khi có gas</div></div>
+<!-- ==================== LOGIN ==================== -->
+<section id="view-login">
+  <div class="login-box">
+    <div class="login-head">
+      <div class="brand-mark" aria-hidden="true">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg>
       </div>
-      <label class="sw"><input type="checkbox" id="s_fan1" onchange="gui('fan1',this)"><span class="sl"></span></label>
+      <div>
+        <h1>ESP32 SmartHome</h1>
+        <p>Giám sát &amp; điều khiển qua EMQX Cloud</p>
+      </div>
     </div>
 
-    <div class="row">
-      <div class="row-l">
-        <div id="ic_fan2" class="thumb"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="2.5"/><path d="M12 9.5C12 5 8.5 3 6.5 5S7 10 10.5 11"/><path d="M14.2 13.2c4 2 7.5.5 7.5-2.5S17 7.5 14 10"/><path d="M10.2 13.5c-2.5 3.5-1 7.5 2 7.5s3-4 1.2-7"/></svg></div>
-        <div><div class="nm">Quạt 2<span id="b_fan2" class="badge">--</span></div><div class="sub">GPIO 26 · Tự bật khi nóng &gt;35°C hoặc lửa</div></div>
-      </div>
-      <label class="sw"><input type="checkbox" id="s_fan2" onchange="gui('fan2',this)"><span class="sl"></span></label>
+    <div class="mode-tabs" role="tablist">
+      <button type="button" id="tab-web" class="mode-tab active" onclick="chonTabDangNhap('desktop')">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
+        Bản Web
+      </button>
+      <button type="button" id="tab-mob" class="mode-tab" onclick="chonTabDangNhap('mobile')">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="6" y="2" width="12" height="20" rx="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg>
+        Bản Điện thoại
+      </button>
     </div>
 
-    <div class="row">
-      <div class="row-l">
-        <div id="ic_door" class="thumb"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 21V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16"/><path d="M3 21h18"/><circle cx="15" cy="12" r="1.2"/></svg></div>
-        <div><div class="nm">Servo cửa<span id="b_door" class="badge">--</span></div><div class="sub">GPIO 13 · Bật = mở, tắt = đóng</div></div>
+    <form class="login-body" onsubmit="dangNhap(event)">
+      <div class="field">
+        <label for="u">Tài khoản</label>
+        <input id="u" placeholder="admin hoặc mobile" autocomplete="username" value="admin" required>
       </div>
-      <label class="sw"><input type="checkbox" id="s_door" onchange="gui('door',this)"><span class="sl"></span></label>
-    </div>
+      <div class="field">
+        <label for="p">Mật khẩu</label>
+        <input id="p" type="password" placeholder="Nhập mật khẩu" autocomplete="current-password" required>
+      </div>
+      <div id="loi"></div>
+      <button class="btn-primary" type="submit" id="btn-login-submit">Vào giao diện Web</button>
 
-    <div class="row">
-      <div class="row-l">
-        <div id="ic_curtain" class="thumb"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/><line x1="9" y1="4" x2="9" y2="20"/><line x1="15" y1="4" x2="15" y2="20"/><line x1="3" y1="8" x2="21" y2="8"/></svg></div>
-        <div><div class="nm">Servo rèm<span id="b_curtain" class="badge">--</span></div><div class="sub">GPIO 16 · Bật = mở, tắt = đóng</div></div>
+      <div class="login-note" id="login-hint">
+        Kiểu 1 (Web): <code>admin</code> · Kiểu 2 (Điện thoại): <code>mobile</code>.<br>
+        Hoặc dùng <code>admin</code> kết hợp tab phía trên để mở chế độ mong muốn.
       </div>
-      <label class="sw"><input type="checkbox" id="s_curtain" onchange="gui('curtain',this)"><span class="sl"></span></label>
-    </div>
+    </form>
   </div>
+</section>
 
-  <h2><span>Bảng dữ liệu thời gian thực</span><span id="tbl_cnt" style="font-weight:500;text-transform:none">0/15 mẫu</span></h2>
-  <div class="table-wrap">
-    <table>
-      <thead>
-        <tr>
-          <th>Thời điểm</th>
-          <th>Nhiệt độ</th>
-          <th>Độ ẩm</th>
-          <th>Mưa</th>
-          <th>Gas (MQ2)</th>
-          <th>Lửa</th>
-          <th>Còi</th>
-          <th>Quạt 1 / 2</th>
-          <th>Cửa / Rèm</th>
-        </tr>
-      </thead>
-      <tbody id="rt_body">
-        <tr><td colspan="9" style="text-align:center;color:var(--mu)">Đang chờ dữ liệu từ ESP32...</td></tr>
-      </tbody>
-    </table>
+<!-- ==================== PART 1: DESKTOP WEB MONITOR ==================== -->
+<section id="view-desktop" class="hidden">
+  <header class="d-topbar">
+    <div class="d-brand">
+      <div class="brand-mark" aria-hidden="true" style="width:30px;height:30px">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg>
+      </div>
+      <span class="d-title">ESP32 SmartHome</span>
+      <span class="d-sep"></span>
+      <span class="d-sub">smarthome/phong · EMQX WSS</span>
+    </div>
+    <div class="d-actions">
+      <span class="conn-chip"><span id="d-dot" class="dot wait"></span><span id="d-cn">Chưa kết nối</span></span>
+      <button type="button" class="btn-ghost" onclick="doiCheDo('mobile')" title="Chuyển sang giao diện điện thoại">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="6" y="2" width="12" height="20" rx="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg>
+        <span class="d-user-label">Bản mobile</span>
+      </button>
+      <button type="button" class="btn-ghost" onclick="toggleTheme()" title="Đổi giao diện Sáng / Tối">Sáng/Tối</button>
+      <button type="button" class="btn-ghost" onclick="dangXuat()">Đăng xuất</button>
+    </div>
+  </header>
+
+  <main class="d-wrap">
+    <div id="d-banner" class="alert-bar">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+      <span>CẢNH BÁO KHẨN CẤP: Phát hiện khí gas (MQ2) hoặc lửa! Hệ thống đang kích hoạt còi &amp; quạt bảo vệ.</span>
+    </div>
+
+    <div class="d-meta-row">
+      <div class="d-meta-left">
+        <span id="d-danger-pill" class="badge">Chờ dữ liệu</span>
+        <span>Cập nhật: <strong id="d-ts" class="num">--:--:--</strong></span>
+        <span>·</span>
+        <span>Gói nhận: <strong id="d-msg-cnt" class="num">0</strong></span>
+      </div>
+      <div class="d-meta-left">
+        <span>Phiên: <strong id="d-user">admin</strong></span>
+      </div>
+    </div>
+
+    <div class="d-top-grid">
+      <div class="panel kpi-card">
+        <div class="kpi-top">
+          <span class="kpi-label">Nhiệt độ · DHT22</span>
+          <span id="d-temp-chip" class="badge">GPIO 4</span>
+        </div>
+        <div class="kpi-bottom">
+          <div>
+            <div class="kpi-val num"><span id="d-temp">--</span><span class="kpi-unit">°C</span></div>
+            <div class="kpi-sub">Quạt 2 tự bật khi &gt; 35°C</div>
+          </div>
+          <div id="d-spark-temp" class="spark"></div>
+        </div>
+      </div>
+
+      <div class="panel kpi-card">
+        <div class="kpi-top">
+          <span class="kpi-label">Độ ẩm · DHT22</span>
+          <span id="d-hum-chip" class="badge">GPIO 4</span>
+        </div>
+        <div class="kpi-bottom">
+          <div>
+            <div class="kpi-val num"><span id="d-hum">--</span><span class="kpi-unit">%</span></div>
+            <div class="kpi-sub">Chu kỳ lấy mẫu 2 giây</div>
+          </div>
+          <div id="d-spark-hum" class="spark"></div>
+        </div>
+      </div>
+
+      <div class="panel safety-panel">
+        <div class="safety-grid" style="height:100%">
+          <div class="safety-cell" id="d-cell-rain">
+            <div>
+              <div class="safety-name">Cảm biến mưa</div>
+              <div class="safety-gpio">GPIO 34 · Tự đóng rèm</div>
+            </div>
+            <span id="d-rain" class="badge">--</span>
+          </div>
+          <div class="safety-cell" id="d-cell-gas">
+            <div>
+              <div class="safety-name">Khí gas (MQ2)</div>
+              <div class="safety-gpio">GPIO 35 · Ngưỡng 700</div>
+            </div>
+            <span id="d-gas" class="badge">--</span>
+          </div>
+          <div class="safety-cell" id="d-cell-flame">
+            <div>
+              <div class="safety-name">Cảm biến lửa</div>
+              <div class="safety-gpio">GPIO 14 · DO chống nhiễu</div>
+            </div>
+            <span id="d-flame" class="badge">--</span>
+          </div>
+          <div class="safety-cell" id="d-cell-buzzer">
+            <div>
+              <div class="safety-name">Còi báo động</div>
+              <div class="safety-gpio">GPIO 33 · Qua C1815</div>
+            </div>
+            <span id="d-buzzer" class="badge">--</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="d-main-grid">
+      <div class="panel">
+        <div class="panel-head">
+          <span class="panel-title">Điều khiển thiết bị</span>
+          <span class="badge accent">4 kênh</span>
+        </div>
+
+        <div class="ctrl-item">
+          <div class="ctrl-info">
+            <div class="ctrl-name-row">
+              <span class="ctrl-name">Quạt 1</span>
+              <span id="d-b-fan1" class="badge">--</span>
+            </div>
+            <div class="ctrl-sub">GPIO 25 · Tự bật khi có gas</div>
+            <div id="d-m-fan1" class="ctrl-mode">Chờ phản hồi ESP32</div>
+          </div>
+          <label class="switch"><input type="checkbox" id="d-s-fan1" onchange="gui('fan1',this)"><span></span></label>
+        </div>
+
+        <div class="ctrl-item">
+          <div class="ctrl-info">
+            <div class="ctrl-name-row">
+              <span class="ctrl-name">Quạt 2</span>
+              <span id="d-b-fan2" class="badge">--</span>
+            </div>
+            <div class="ctrl-sub">GPIO 26 · Tự bật khi nóng &gt;35°C hoặc lửa</div>
+            <div id="d-m-fan2" class="ctrl-mode">Chờ phản hồi ESP32</div>
+          </div>
+          <label class="switch"><input type="checkbox" id="d-s-fan2" onchange="gui('fan2',this)"><span></span></label>
+        </div>
+
+        <div class="ctrl-item">
+          <div class="ctrl-info">
+            <div class="ctrl-name-row">
+              <span class="ctrl-name">Servo cửa</span>
+              <span id="d-b-door" class="badge">--</span>
+            </div>
+            <div class="ctrl-sub">GPIO 13 · Bật = mở, tắt = đóng</div>
+          </div>
+          <label class="switch"><input type="checkbox" id="d-s-door" onchange="gui('door',this)"><span></span></label>
+        </div>
+
+        <div class="ctrl-item">
+          <div class="ctrl-info">
+            <div class="ctrl-name-row">
+              <span class="ctrl-name">Servo rèm</span>
+              <span id="d-b-curtain" class="badge">--</span>
+            </div>
+            <div class="ctrl-sub">GPIO 16 · Bật = mở, tắt = đóng</div>
+          </div>
+          <label class="switch"><input type="checkbox" id="d-s-curtain" onchange="gui('curtain',this)"><span></span></label>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head">
+          <span class="panel-title">Nhật ký thời gian thực</span>
+          <div style="display:flex;align-items:center;gap:6px">
+            <span id="d-tbl-cnt" class="badge num">0/15 mẫu</span>
+            <button type="button" class="btn-ghost" id="d-pause-btn" onclick="togglePause()">Tạm dừng</button>
+            <button type="button" class="btn-ghost" onclick="xoaLichSu()">Xóa</button>
+          </div>
+        </div>
+        <div class="table-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th>Thời điểm</th>
+                <th>Nhiệt độ</th>
+                <th>Độ ẩm</th>
+                <th>Mưa</th>
+                <th>Gas</th>
+                <th>Lửa</th>
+                <th>Còi</th>
+                <th>Quạt 1/2</th>
+                <th>Cửa/Rèm</th>
+              </tr>
+            </thead>
+            <tbody id="d-rt-body">
+              <tr><td colspan="9" class="empty-row">Đang chờ bản tin từ ESP32...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <div class="d-foot">
+      <span>Broker: d7dffd11.ala.asia-southeast1.emqx.com:8084</span>
+      <span>Lưu tối đa 15 bản ghi gần nhất ngay trên trình duyệt</span>
+    </div>
+  </main>
+</section>
+
+<!-- ==================== PART 2: MOBILE REMOTE APP ==================== -->
+<section id="view-mobile" class="hidden">
+  <div class="phone-shell">
+    <header class="m-header">
+      <div>
+        <div class="m-header-title">Nhà thông minh</div>
+        <div class="m-header-sub"><span id="m-dot" class="dot wait"></span><span id="m-cn">Chưa kết nối</span> · <span id="m-ts" class="num">--:--:--</span></div>
+      </div>
+      <div class="m-head-btns">
+        <button type="button" class="m-icon-btn" onclick="toggleTheme()" title="Sáng/Tối">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+        </button>
+        <button type="button" class="m-icon-btn" onclick="doiCheDo('desktop')" title="Chuyển sang bản Web">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
+        </button>
+        <button type="button" class="m-icon-btn" onclick="dangXuat()" title="Đăng xuất">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <div class="m-scroll">
+      <div id="m-banner" class="m-alert">CẢNH BÁO: Phát hiện khí gas (MQ2) hoặc lửa!</div>
+
+      <!-- Mobile Tab 1: Overview -->
+      <div id="m-panel-home">
+        <div id="m-status-box" class="m-status-banner">
+          <div>
+            <div class="m-status-main" id="m-status-text">Đang chờ tín hiệu ESP32</div>
+            <div class="m-status-sub" id="m-status-sub">Giám sát Gas, Lửa, Mưa &amp; Nhiệt ẩm</div>
+          </div>
+          <span id="m-danger-badge" class="badge">--</span>
+        </div>
+
+        <div class="m-pair">
+          <div class="m-tile">
+            <div class="m-tile-lb">Nhiệt độ</div>
+            <div class="m-tile-val num"><span id="m-temp">--</span> °C</div>
+            <div class="m-tile-foot">DHT22 · GPIO 4</div>
+          </div>
+          <div class="m-tile">
+            <div class="m-tile-lb">Độ ẩm</div>
+            <div class="m-tile-val num"><span id="m-hum">--</span> %</div>
+            <div class="m-tile-foot">Không khí %RH</div>
+          </div>
+        </div>
+
+        <div class="m-section-title">Cảm biến an toàn</div>
+        <div class="m-list">
+          <div class="m-row">
+            <div><div class="m-row-l">Cảm biến mưa</div><div class="m-row-sub">GPIO 34 · Tự đóng rèm</div></div>
+            <span id="m-rain" class="badge">--</span>
+          </div>
+          <div class="m-row">
+            <div><div class="m-row-l">Khí gas (MQ2)</div><div class="m-row-sub">GPIO 35 · Ngưỡng 700</div></div>
+            <span id="m-gas" class="badge">--</span>
+          </div>
+          <div class="m-row">
+            <div><div class="m-row-l">Cảm biến lửa</div><div class="m-row-sub">GPIO 14 · Chống nhiễu</div></div>
+            <span id="m-flame" class="badge">--</span>
+          </div>
+          <div class="m-row">
+            <div><div class="m-row-l">Còi báo động</div><div class="m-row-sub">GPIO 33</div></div>
+            <span id="m-buzzer" class="badge">--</span>
+          </div>
+        </div>
+
+        <div class="m-section-title">Trạng thái thiết bị</div>
+        <div class="m-pair">
+          <div class="m-tile" style="cursor:pointer" onclick="chonTabMobile('ctrl')">
+            <div class="m-tile-lb">Quạt 1 / Quạt 2</div>
+            <div style="margin-top:6px;display:flex;gap:5px;flex-wrap:wrap">
+              <span id="m-q-fan1" class="badge">--</span>
+              <span id="m-q-fan2" class="badge">--</span>
+            </div>
+          </div>
+          <div class="m-tile" style="cursor:pointer" onclick="chonTabMobile('ctrl')">
+            <div class="m-tile-lb">Cửa / Rèm</div>
+            <div style="margin-top:6px;display:flex;gap:5px;flex-wrap:wrap">
+              <span id="m-q-door" class="badge">--</span>
+              <span id="m-q-curtain" class="badge">--</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Mobile Tab 2: Controls -->
+      <div id="m-panel-ctrl" class="hidden">
+        <div class="m-ctrl-card">
+          <div>
+            <div class="m-ctrl-title">Quạt 1 <span id="m-b-fan1" class="badge">--</span></div>
+            <div class="m-ctrl-desc">GPIO 25 · Tự bật khi có gas</div>
+            <div id="m-m-fan1" class="ctrl-mode">Chờ phản hồi ESP32</div>
+          </div>
+          <label class="switch lg"><input type="checkbox" id="m-s-fan1" onchange="gui('fan1',this)"><span></span></label>
+        </div>
+
+        <div class="m-ctrl-card">
+          <div>
+            <div class="m-ctrl-title">Quạt 2 <span id="m-b-fan2" class="badge">--</span></div>
+            <div class="m-ctrl-desc">GPIO 26 · Nóng &gt;35°C hoặc lửa</div>
+            <div id="m-m-fan2" class="ctrl-mode">Chờ phản hồi ESP32</div>
+          </div>
+          <label class="switch lg"><input type="checkbox" id="m-s-fan2" onchange="gui('fan2',this)"><span></span></label>
+        </div>
+
+        <div class="m-ctrl-card">
+          <div>
+            <div class="m-ctrl-title">Servo cửa <span id="m-b-door" class="badge">--</span></div>
+            <div class="m-ctrl-desc">GPIO 13 · Bật = mở, tắt = đóng</div>
+          </div>
+          <label class="switch lg"><input type="checkbox" id="m-s-door" onchange="gui('door',this)"><span></span></label>
+        </div>
+
+        <div class="m-ctrl-card">
+          <div>
+            <div class="m-ctrl-title">Servo rèm <span id="m-b-curtain" class="badge">--</span></div>
+            <div class="m-ctrl-desc">GPIO 16 · Bật = mở, tắt = đóng</div>
+          </div>
+          <label class="switch lg"><input type="checkbox" id="m-s-curtain" onchange="gui('curtain',this)"><span></span></label>
+        </div>
+      </div>
+
+      <!-- Mobile Tab 3: Logs -->
+      <div id="m-panel-log" class="hidden">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+          <span id="m-tbl-cnt" class="badge num">0/15 mẫu</span>
+          <button type="button" class="btn-ghost" onclick="xoaLichSu()">Xóa lịch sử</button>
+        </div>
+        <div id="m-log-list">
+          <div class="m-log-card" style="text-align:center;color:var(--muted);padding:24px 12px">Đang chờ bản tin từ ESP32...</div>
+        </div>
+      </div>
+    </div>
+
+    <nav class="m-nav">
+      <button type="button" class="m-nav-btn active" data-tab="home" onclick="chonTabMobile('home')">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg>
+        Tổng quan
+      </button>
+      <button type="button" class="m-nav-btn" data-tab="ctrl" onclick="chonTabMobile('ctrl')">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg>
+        Điều khiển
+      </button>
+      <button type="button" class="m-nav-btn" data-tab="log" onclick="chonTabMobile('log')">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/><line x1="9" y1="12" x2="15" y2="12"/><line x1="9" y1="16" x2="13" y2="16"/></svg>
+        Nhật ký
+      </button>
+    </nav>
   </div>
+</section>
 
-  <div class="foot">Cập nhật thời gian thực qua MQTT · Lưu tối đa 15 bản ghi gần nhất trên trình duyệt</div>
-</main>
+<div id="toast"></div>
 
 <script>
 const WEB_USER     = "admin";
 const WEB_PASS     = "012011972";
-const BROKER_WS    = "wss://d7dffd11.ala.asia-southeast1.emqxsl.com:8084/mqtt";
+const MOB_USER     = "mobile";
+const MOB_PASS     = "012011972";
+
+const BROKER_WS    = "wss://d7dffd11.ala.asia-southeast1.emqx.com:8084/mqtt";
 const MQTT_USER    = "esp32_home";
 const MQTT_PASS    = "012011972";
 const TOPIC_STATUS = "smarthome/phong/status";
 const TOPIC_CMD    = "smarthome/phong/cmd";
 
-let client = null, lichSu = [];
+let client = null;
+let selectedLoginTab = 'desktop';
+let currentMode = 'desktop';
+let lichSu = [];
+let msgCount = 0;
+let logPaused = false;
+let toastTimer = null;
+
 const $ = id => document.getElementById(id);
+
+function loadTheme() {
+  try {
+    const saved = localStorage.getItem('sh_theme');
+    if (saved === 'dark' || saved === 'light') {
+      document.documentElement.setAttribute('data-theme', saved);
+    }
+  } catch (e) {}
+}
+
+function toggleTheme() {
+  const cur = document.documentElement.getAttribute('data-theme');
+  const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+  const isDark = cur ? cur === 'dark' : prefersDark;
+  const next = isDark ? 'light' : 'dark';
+  document.documentElement.setAttribute('data-theme', next);
+  try { localStorage.setItem('sh_theme', next); } catch (e) {}
+}
+
+function showToast(msg, type) {
+  const t = $('toast');
+  t.textContent = msg;
+  t.className = 'show' + (type === 'err' ? ' err' : '');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { t.className = ''; }, 2400);
+}
+
+function chonTabDangNhap(mode) {
+  selectedLoginTab = mode;
+  $('tab-web').classList.toggle('active', mode === 'desktop');
+  $('tab-mob').classList.toggle('active', mode === 'mobile');
+  $('btn-login-submit').textContent = mode === 'desktop' ? 'Vào giao diện Web' : 'Vào giao diện Điện thoại';
+  const curUser = $('u').value.trim();
+  if (!curUser || curUser === WEB_USER || curUser === MOB_USER) {
+    $('u').value = mode === 'desktop' ? WEB_USER : MOB_USER;
+  }
+  $('loi').textContent = '';
+}
 
 function dangNhap(e) {
   e.preventDefault();
-  if ($('u').value === WEB_USER && $('p').value === WEB_PASS) {
-    sessionStorage.setItem('auth_ok', '1');
-    $('dn').style.display = 'none';
-    ketNoiMQTT();
-  } else {
-    $('loi').textContent = 'Sai tài khoản hoặc mật khẩu!';
+  const user = $('u').value.trim();
+  const pass = $('p').value;
+  let mode = null;
+
+  if (user === WEB_USER && pass === WEB_PASS) {
+    mode = selectedLoginTab; // admin có thể vào theo tab đang chọn (mặc định Web)
+  } else if (user === MOB_USER && pass === MOB_PASS) {
+    mode = 'mobile'; // tài khoản mobile luôn vào thẳng giao diện điện thoại
   }
+
+  if (!mode) {
+    $('loi').textContent = 'Sai tài khoản hoặc mật khẩu!';
+    return;
+  }
+
+  $('loi').textContent = '';
+  sessionStorage.setItem('auth_ok', '1');
+  sessionStorage.setItem('auth_mode', mode);
+  sessionStorage.setItem('auth_user', user);
+  apDungCheDo(mode, user);
+  ketNoiMQTT();
+}
+
+function apDungCheDo(mode, user) {
+  currentMode = mode;
+  $('view-login').classList.add('hidden');
+  $('view-desktop').classList.toggle('hidden', mode !== 'desktop');
+  $('view-mobile').classList.toggle('hidden', mode !== 'mobile');
+  if (user) $('d-user').textContent = user;
+}
+
+function doiCheDo(mode) {
+  sessionStorage.setItem('auth_mode', mode);
+  apDungCheDo(mode, sessionStorage.getItem('auth_user') || WEB_USER);
+}
+
+function chonTabMobile(tab) {
+  ['home', 'ctrl', 'log'].forEach(k => {
+    $('m-panel-' + k).classList.toggle('hidden', k !== tab);
+  });
+  document.querySelectorAll('.m-nav-btn').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.tab === tab);
+  });
 }
 
 function dangXuat() {
   sessionStorage.removeItem('auth_ok');
-  if (client) client.end();
+  sessionStorage.removeItem('auth_mode');
+  sessionStorage.removeItem('auth_user');
+  if (client) {
+    try { client.end(true); } catch (e) {}
+  }
   location.reload();
 }
 
+function setConnStatus(state, text) {
+  const dotCls = state === 'on' ? 'dot on' : (state === 'wait' ? 'dot wait' : 'dot');
+  $('d-dot').className = dotCls;
+  $('m-dot').className = dotCls;
+  $('d-cn').textContent = text;
+  $('m-cn').textContent = text;
+}
+
 function ketNoiMQTT() {
+  if (client) return;
+  setConnStatus('wait', 'Đang kết nối...');
   client = mqtt.connect(BROKER_WS, {
     clientId: 'web_' + Math.random().toString(16).slice(2, 8),
     username: MQTT_USER,
@@ -237,107 +1246,263 @@ function ketNoiMQTT() {
   });
 
   client.on('connect', () => {
-    $('dot').className = 'dot on';
-    $('cn').textContent = 'Đã kết nối EMQX';
+    setConnStatus('on', 'Đã kết nối EMQX');
     client.subscribe(TOPIC_STATUS);
   });
 
   client.on('reconnect', () => {
-    $('dot').className = 'dot';
-    $('cn').textContent = 'Đang kết nối lại...';
+    setConnStatus('wait', 'Đang kết nối lại...');
   });
 
   client.on('close', () => {
-    $('dot').className = 'dot';
-    $('cn').textContent = 'Mất kết nối';
+    setConnStatus('off', 'Mất kết nối');
   });
 
-  client.on('error', () => {
-    $('dot').className = 'dot';
-    $('cn').textContent = 'Lỗi kết nối WSS';
+  client.on('error', (err) => {
+    console.warn('Lỗi MQTT:', err);
+    setConnStatus('off', 'Lỗi kết nối WSS');
   });
 
   client.on('message', (topic, message) => {
-    if (topic === TOPIC_STATUS) {
-      try {
-        const d = JSON.parse(message.toString());
-        capNhatGiaoDien(d);
-      } catch (err) {}
+    if (topic !== TOPIC_STATUS) return;
+    try {
+      const d = JSON.parse(message.toString());
+      capNhatGiaoDien(d);
+    } catch (err) {
+      console.warn('Dữ liệu JSON không hợp lệ:', err, message.toString());
     }
   });
 }
 
 function gui(tb, el) {
-  if (!client || !client.connected) return;
-  const payload = JSON.stringify({ tb: tb, bat: el.checked ? 1 : 0 });
-  client.publish(TOPIC_CMD, payload);
+  if (!client || !client.connected) {
+    el.checked = !el.checked;
+    showToast('Chưa kết nối EMQX — không thể gửi lệnh', 'err');
+    return;
+  }
+  const bat = el.checked ? 1 : 0;
+  const payload = JSON.stringify({ tb: tb, bat: bat });
+  client.publish(TOPIC_CMD, payload, { qos: 0 }, (err) => {
+    if (err) {
+      el.checked = !el.checked;
+      showToast('Gửi lệnh thất bại', 'err');
+      return;
+    }
+    const otherId = (el.id.startsWith('d-') ? 'm-' : 'd-') + el.id.slice(2);
+    const otherEl = $(otherId);
+    if (otherEl) otherEl.checked = el.checked;
+
+    const names = { fan1: 'Quạt 1', fan2: 'Quạt 2', door: 'Cửa', curtain: 'Rèm' };
+    const verb = (tb === 'door' || tb === 'curtain') ? (bat ? 'Mở' : 'Đóng') : (bat ? 'Bật' : 'Tắt');
+    showToast(`Đã gửi: ${verb} ${names[tb] || tb}`);
+  });
 }
 
-function setIc(id, cls) { const e = $('ic_' + id); if (e) e.className = 'thumb' + (cls ? ' ' + cls : ''); }
-function tt(id, xau, chuXau, chuTot, icId) {
-  const e = $(id); e.textContent = xau ? chuXau : chuTot; e.className = 'val ' + (xau ? 'bad' : 'good');
-  if (icId) setIc(icId, xau ? 'warn' : 'ok');
+function parseNum(v) {
+  if (v === null || v === undefined || v === '') return null;
+  const n = Number(v);
+  return Number.isFinite(n) ? n : null;
 }
-function bd(id, on, chuOn, chuOff) { const e = $(id); e.textContent = on ? chuOn : chuOff; e.className = 'badge' + (on ? ' on' : ''); }
-function pill(text, cls) { return `<span class="pill ${cls}">${text}</span>`; }
+
+function setBadge(id, text, cls) {
+  const e = $(id);
+  if (!e) return;
+  e.textContent = text;
+  e.className = 'badge' + (cls ? ' ' + cls : '');
+}
+
+function buildSpark(arr, color) {
+  const nums = arr.filter(v => v !== null);
+  if (nums.length < 2) return '';
+  const w = 112, h = 32, pad = 3;
+  const min = Math.min(...nums);
+  const max = Math.max(...nums);
+  const span = (max - min) || 1;
+  const pts = nums.map((v, i) => {
+    const x = (i / (nums.length - 1)) * w;
+    const y = h - pad - ((v - min) / span) * (h - pad * 2);
+    return `${x.toFixed(1)},${y.toFixed(1)}`;
+  }).join(' ');
+  return `<svg viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" preserveAspectRatio="none" aria-hidden="true"><polyline fill="none" stroke="${color}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" points="${pts}"/></svg>`;
+}
+
+function pill(text, cls) {
+  return `<span class="badge ${cls || ''}">${text}</span>`;
+}
+
+function updateFanMode(elId, actualOn, manualOn, reasonText) {
+  const e = $(elId);
+  if (!e) return;
+  if (actualOn && !manualOn) {
+    e.textContent = `Chế độ: Tự động (${reasonText})`;
+    e.className = 'ctrl-mode auto';
+  } else if (actualOn && manualOn) {
+    e.textContent = 'Chế độ: Bật thủ công';
+    e.className = 'ctrl-mode';
+  } else {
+    e.textContent = 'Chế độ: Sẵn sàng';
+    e.className = 'ctrl-mode';
+  }
+}
 
 function capNhatGiaoDien(d) {
-  $('t').textContent = d.temp === null ? 'Lỗi' : Number(d.temp).toFixed(1) + ' °C';
-  $('t').className = 'val ' + (d.temp === null ? 'bad' : 'good');
-  setIc('t', d.temp === null ? 'warn' : 'ok');
+  msgCount++;
+  $('d-msg-cnt').textContent = msgCount;
 
-  $('h').textContent = d.hum === null ? 'Lỗi' : Math.round(Number(d.hum)) + ' %';
-  $('h').className = 'val ' + (d.hum === null ? 'bad' : 'good');
-  setIc('h', d.hum === null ? 'warn' : 'ok');
+  const temp = parseNum(d.temp);
+  const hum = parseNum(d.hum);
+  const isDanger = !!d.danger;
 
-  tt('mua', d.rain, 'Có mưa', 'Không mưa', 'mua');
-  tt('gas', d.gas, 'CẢNH BÁO', 'Bình thường', 'gas');
-  tt('lua', d.flame, 'CÓ LỬA', 'Không có', 'lua');
-  tt('ng', d.danger, 'NGUY HIỂM', 'An toàn', 'ng');
+  // Nhiệt độ & Độ ẩm
+  $('d-temp').textContent = temp === null ? 'Lỗi' : temp.toFixed(1);
+  $('m-temp').textContent = temp === null ? 'Lỗi' : temp.toFixed(1);
+  setBadge('d-temp-chip', temp === null ? 'Lỗi cảm biến' : (temp > 35 ? 'Nóng' : 'Ổn định'), temp === null ? 'danger' : (temp > 35 ? 'warn' : 'ok'));
 
-  $('coi').textContent = d.buzzer ? 'Đang kêu' : 'Tắt';
-  $('coi').className = 'val ' + (d.buzzer ? 'bad' : 'good');
-  setIc('coi', d.buzzer ? 'warn' : 'ok');
-  $('nguy').style.display = d.danger ? 'block' : 'none';
+  $('d-hum').textContent = hum === null ? 'Lỗi' : Math.round(hum);
+  $('m-hum').textContent = hum === null ? 'Lỗi' : Math.round(hum);
+  setBadge('d-hum-chip', hum === null ? 'Lỗi cảm biến' : 'Ổn định', hum === null ? 'danger' : 'ok');
 
-  bd('b_fan1', d.fan1, 'Đang chạy', 'Tắt');
-  bd('b_fan2', d.fan2, 'Đang chạy', 'Tắt');
-  bd('b_door', d.door, 'Đang mở', 'Đã đóng');
-  bd('b_curtain', d.curtain, 'Đang mở', 'Đã đóng');
+  // Cảm biến an toàn & còi
+  setBadge('d-rain', d.rain ? 'Có mưa' : 'Không mưa', d.rain ? 'warn' : 'ok');
+  setBadge('m-rain', d.rain ? 'Có mưa' : 'Không mưa', d.rain ? 'warn' : 'ok');
+  $('d-cell-rain').classList.toggle('is-bad', !!d.rain);
 
-  setIc('fan1', d.fan1 ? 'ok' : '');
-  setIc('fan2', d.fan2 ? 'ok' : '');
-  setIc('door', d.door ? 'ok' : '');
-  setIc('curtain', d.curtain ? 'ok' : '');
+  setBadge('d-gas', d.gas ? 'CẢNH BÁO' : 'Bình thường', d.gas ? 'danger' : 'ok');
+  setBadge('m-gas', d.gas ? 'CẢNH BÁO' : 'Bình thường', d.gas ? 'danger' : 'ok');
+  $('d-cell-gas').classList.toggle('is-bad', !!d.gas);
 
-  $('s_fan1').checked = !!d.ctrlFan1;
-  $('s_fan2').checked = !!d.ctrlFan2;
-  $('s_door').checked = !!d.door;
-  $('s_curtain').checked = !!d.curtain;
+  setBadge('d-flame', d.flame ? 'CÓ LỬA' : 'Không có', d.flame ? 'danger' : 'ok');
+  setBadge('m-flame', d.flame ? 'CÓ LỬA' : 'Không có', d.flame ? 'danger' : 'ok');
+  $('d-cell-flame').classList.toggle('is-bad', !!d.flame);
+
+  setBadge('d-buzzer', d.buzzer ? 'Đang kêu' : 'Tắt', d.buzzer ? 'danger' : '');
+  setBadge('m-buzzer', d.buzzer ? 'Đang kêu' : 'Tắt', d.buzzer ? 'danger' : '');
+  $('d-cell-buzzer').classList.toggle('is-bad', !!d.buzzer);
+
+  // Tổng hợp nguy hiểm
+  $('d-banner').classList.toggle('show', isDanger);
+  $('m-banner').classList.toggle('show', isDanger);
+  setBadge('d-danger-pill', isDanger ? 'NGUY HIỂM' : 'Hệ thống an toàn', isDanger ? 'danger' : 'ok');
+  setBadge('m-danger-badge', isDanger ? 'NGUY HIỂM' : 'An toàn', isDanger ? 'danger' : 'ok');
+  $('m-status-box').className = 'm-status-banner ' + (isDanger ? 'bad' : 'safe');
+  $('m-status-text').textContent = isDanger ? 'Cảnh báo khẩn cấp' : 'Mọi chỉ số bình thường';
+  $('m-status-sub').textContent = isDanger ? 'Kiểm tra khí gas / nguồn lửa ngay' : 'Còi tắt · cảm biến hoạt động tốt';
+
+  // Cơ cấu chấp hành
+  setBadge('d-b-fan1', d.fan1 ? 'Đang chạy' : 'Tắt', d.fan1 ? 'ok' : '');
+  setBadge('m-b-fan1', d.fan1 ? 'Đang chạy' : 'Tắt', d.fan1 ? 'ok' : '');
+  setBadge('m-q-fan1', d.fan1 ? 'Q1: Bật' : 'Q1: Tắt', d.fan1 ? 'ok' : '');
+  updateFanMode('d-m-fan1', !!d.fan1, !!d.ctrlFan1, 'Gas');
+  updateFanMode('m-m-fan1', !!d.fan1, !!d.ctrlFan1, 'Gas');
+
+  setBadge('d-b-fan2', d.fan2 ? 'Đang chạy' : 'Tắt', d.fan2 ? 'ok' : '');
+  setBadge('m-b-fan2', d.fan2 ? 'Đang chạy' : 'Tắt', d.fan2 ? 'ok' : '');
+  setBadge('m-q-fan2', d.fan2 ? 'Q2: Bật' : 'Q2: Tắt', d.fan2 ? 'ok' : '');
+  updateFanMode('d-m-fan2', !!d.fan2, !!d.ctrlFan2, 'Nhiệt/Lửa');
+  updateFanMode('m-m-fan2', !!d.fan2, !!d.ctrlFan2, 'Nhiệt/Lửa');
+
+  setBadge('d-b-door', d.door ? 'Đang mở' : 'Đã đóng', d.door ? 'ok' : '');
+  setBadge('m-b-door', d.door ? 'Đang mở' : 'Đã đóng', d.door ? 'ok' : '');
+  setBadge('m-q-door', d.door ? 'Cửa: Mở' : 'Cửa: Đóng', d.door ? 'ok' : '');
+
+  setBadge('d-b-curtain', d.curtain ? 'Đang mở' : 'Đã đóng', d.curtain ? 'ok' : '');
+  setBadge('m-b-curtain', d.curtain ? 'Đang mở' : 'Đã đóng', d.curtain ? 'ok' : '');
+  setBadge('m-q-curtain', d.curtain ? 'Rèm: Mở' : 'Rèm: Đóng', d.curtain ? 'ok' : '');
+
+  $('d-s-fan1').checked = !!d.ctrlFan1;
+  $('m-s-fan1').checked = !!d.ctrlFan1;
+  $('d-s-fan2').checked = !!d.ctrlFan2;
+  $('m-s-fan2').checked = !!d.ctrlFan2;
+  $('d-s-door').checked = !!d.door;
+  $('m-s-door').checked = !!d.door;
+  $('d-s-curtain').checked = !!d.curtain;
+  $('m-s-curtain').checked = !!d.curtain;
 
   const gio = new Date().toTimeString().slice(0, 8);
-  $('ts').textContent = 'Cập nhật lúc ' + gio;
+  $('d-ts').textContent = gio;
+  $('m-ts').textContent = gio;
 
-  lichSu.unshift({
-    t: gio,
-    temp: d.temp === null ? 'Lỗi' : Number(d.temp).toFixed(1) + '°C',
-    hum: d.hum === null ? 'Lỗi' : Math.round(Number(d.hum)) + '%',
-    rain: d.rain ? pill('Có mưa', 'warn') : pill('Khô', 'ok'),
-    gas: d.gas ? pill('Báo động', 'warn') : pill('Bình thường', 'ok'),
-    flame: d.flame ? pill('Có lửa', 'warn') : pill('An toàn', 'ok'),
-    buzzer: d.buzzer ? pill('Kêu', 'warn') : pill('Tắt', 'idle'),
-    fans: (d.fan1 ? 'ON' : 'OFF') + ' / ' + (d.fan2 ? 'ON' : 'OFF'),
-    act: (d.door ? 'Mở' : 'Đóng') + ' / ' + (d.curtain ? 'Mở' : 'Đóng')
-  });
-  if (lichSu.length > 15) lichSu.pop();
-  $('tbl_cnt').textContent = lichSu.length + '/15 mẫu';
-  $('rt_body').innerHTML = lichSu.map(r =>
-    `<tr><td><b>${r.t}</b></td><td>${r.temp}</td><td>${r.hum}</td><td>${r.rain}</td><td>${r.gas}</td><td>${r.flame}</td><td>${r.buzzer}</td><td>${r.fans}</td><td>${r.act}</td></tr>`
-  ).join('');
+  if (!logPaused) {
+    lichSu.unshift({
+      t: gio,
+      rawTemp: temp,
+      rawHum: hum,
+      tempStr: temp === null ? 'Lỗi' : temp.toFixed(1) + '°C',
+      humStr: hum === null ? 'Lỗi' : Math.round(hum) + '%',
+      rain: !!d.rain,
+      gas: !!d.gas,
+      flame: !!d.flame,
+      buzzer: !!d.buzzer,
+      fans: (d.fan1 ? 'ON' : 'OFF') + ' / ' + (d.fan2 ? 'ON' : 'OFF'),
+      act: (d.door ? 'Mở' : 'Đóng') + ' / ' + (d.curtain ? 'Mở' : 'Đóng')
+    });
+    if (lichSu.length > 15) lichSu.pop();
+    renderLichSu();
+  }
 }
 
+function renderLichSu() {
+  const n = lichSu.length;
+  $('d-tbl-cnt').textContent = `${n}/15 mẫu`;
+  $('m-tbl-cnt').textContent = `${n}/15 mẫu`;
+
+  const temps = lichSu.map(r => r.rawTemp).reverse();
+  const hums = lichSu.map(r => r.rawHum).reverse();
+  $('d-spark-temp').innerHTML = buildSpark(temps, '#c2410c');
+  $('d-spark-hum').innerHTML = buildSpark(hums, '#0f62fe');
+
+  if (n === 0) {
+    $('d-rt-body').innerHTML = '<tr><td colspan="9" class="empty-row">Chưa có bản ghi nào.</td></tr>';
+    $('m-log-list').innerHTML = '<div class="m-log-card" style="text-align:center;color:var(--muted);padding:24px 12px">Chưa có bản ghi nào.</div>';
+    return;
+  }
+
+  $('d-rt-body').innerHTML = lichSu.map(r => `<tr>
+    <td class="num"><strong>${r.t}</strong></td>
+    <td class="num">${r.tempStr}</td>
+    <td class="num">${r.humStr}</td>
+    <td>${pill(r.rain ? 'Mưa' : 'Khô', r.rain ? 'warn' : 'ok')}</td>
+    <td>${pill(r.gas ? 'Báo động' : 'Ổn định', r.gas ? 'danger' : 'ok')}</td>
+    <td>${pill(r.flame ? 'Có lửa' : 'An toàn', r.flame ? 'danger' : 'ok')}</td>
+    <td>${pill(r.buzzer ? 'Kêu' : 'Tắt', r.buzzer ? 'danger' : '')}</td>
+    <td class="num">${r.fans}</td>
+    <td>${r.act}</td>
+  </tr>`).join('');
+
+  $('m-log-list').innerHTML = lichSu.map(r => `<div class="m-log-card">
+    <div class="m-log-top">
+      <span class="m-log-time num">${r.t}</span>
+      <span class="m-log-env num">${r.tempStr} · ${r.humStr}</span>
+    </div>
+    <div class="m-log-tags">
+      ${pill(r.rain ? 'Có mưa' : 'Khô', r.rain ? 'warn' : 'ok')}
+      ${pill(r.gas ? 'Gas!' : 'Gas ổn', r.gas ? 'danger' : 'ok')}
+      ${pill(r.flame ? 'Có lửa!' : 'Không lửa', r.flame ? 'danger' : 'ok')}
+      ${pill(r.buzzer ? 'Còi kêu' : 'Còi tắt', r.buzzer ? 'danger' : '')}
+      ${pill('Q: ' + r.fans)}
+      ${pill('C/R: ' + r.act)}
+    </div>
+  </div>`).join('');
+}
+
+function togglePause() {
+  logPaused = !logPaused;
+  $('d-pause-btn').textContent = logPaused ? 'Tiếp tục' : 'Tạm dừng';
+  showToast(logPaused ? 'Đã tạm dừng ghi bảng' : 'Tiếp tục ghi bảng');
+}
+
+function xoaLichSu() {
+  lichSu = [];
+  renderLichSu();
+  showToast('Đã xóa lịch sử trên trình duyệt');
+}
+
+// Khởi động
+loadTheme();
 if (sessionStorage.getItem('auth_ok') === '1') {
-  $('dn').style.display = 'none';
+  const mode = sessionStorage.getItem('auth_mode') || 'desktop';
+  const user = sessionStorage.getItem('auth_user') || WEB_USER;
+  apDungCheDo(mode, user);
   ketNoiMQTT();
 }
 </script>
